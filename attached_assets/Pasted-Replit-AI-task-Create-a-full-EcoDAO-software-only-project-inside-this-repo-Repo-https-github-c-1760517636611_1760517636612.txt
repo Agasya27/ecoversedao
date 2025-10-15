@@ -1,0 +1,131 @@
+Replit AI task — Create a full EcoDAO software-only project inside this repo
+Repo: https://github.com/rk-rishikesh/orbit-starter-kit.git — work only inside this cloned repo on the Replit workspace.
+
+Goal: Implement a runnable EcoDAO MVP (software-only) that uses **Filecoin via Lighthouse** as the primary storage. The Repl should be able to start the full stack (local Hardhat node + Next.js frontend) with one run command. Create all new files, update package.json scripts, provide tests, and include clear instructions on Replit Secrets to store API keys. Do not delete or modify unrelated existing files — only add new files and minimal safe config updates.
+
+Important Replit specifics:
+- Use Replit Secrets to store sensitive values (names below). Do NOT hardcode any private keys or API keys into files.
+- Create a `.replit` file to run a single start script that launches the Hardhat node and Next.js dev server concurrently.
+- Add a `start.sh` (or `start` script) that uses `npx concurrently` to run the Hardhat node and the Next.js dev server so the Repl "Run" button launches the entire system.
+- Provide a `README.md` section that instructs the user to populate the Replit Secrets and how to run the Repl.
+
+Environment variable (Replit Secret) names to require:
+- LIGHTHOUSE_API_KEY
+- NEXT_PUBLIC_LIGHTHOUSE_API_KEY (for client-side uploads if used)
+- WEB3_STORAGE_TOKEN (optional fallback)
+- RPC_URL
+- PRIVATE_KEY
+- DATA_INDEX_CONTRACT (optional, for demo)
+- SENSOR_REGISTRY_CONTRACT (optional)
+- ECO_TOKEN_CONTRACT (optional)
+- CHAIN_ID
+
+--- Requirements (create these files & behavior) ---
+
+1) Project structure: add these folders/files (create where missing) with clean, tested, documented code:
+   - contracts/
+     - SensorRegistry.sol
+     - DataIndex.sol
+     - EcoToken.sol (OpenZeppelin ERC-20)
+     - TimelockVault.sol (simple timelock demo)
+   - hardhat.config.js
+   - scripts/deploy.js
+   - scripts/setup-local.sh (automates npm install, npx hardhat node, deploy)
+   - test/
+     - sensorRegistry.test.js
+     - dataIndex.test.js
+   - frontend/ (Next.js app — if repo already has frontend, use existing; otherwise create)
+     - pages/index.js
+     - pages/upload.js
+     - pages/sensor/[id].js
+     - pages/verify.js
+     - components/WalletButton.js
+     - hooks/useMetaMask.js
+     - lib/lighthouseClient.js (Lighthouse JS SDK wrapper)
+     - lib/web3storageClient.js (optional Web3.Storage wrapper for fallback)
+     - lib/contracts.js (ABIs and helper functions)
+     - public/data/sample_metadata.json (demo fallback)
+     - styles/globals.css
+   - uploader/
+     - simulated_uploader.js (Node CLI: fetch OpenAQ or Open-Meteo, build NDJSON, sign, upload to Lighthouse, register on-chain)
+   - .env.example (placeholders for required secrets)
+   - .replit (Replit run config)
+   - start.sh (concurrently start script)
+   - README.md (update with Replit-specific run & secret setup instructions)
+   - package.json: add scripts and required dependencies
+
+2) Replit run behavior:
+   - Create `.replit` with `run = "bash start.sh"` so the Repl Run button launches everything.
+   - `start.sh` should use `npx concurrently` to run both `npx hardhat node` and `npm --prefix frontend run dev` (or equivalent).
+   - Add `"start-all": "bash start.sh"` to package.json scripts.
+
+3) Smart contracts (Solidity ^0.8.17):
+   - SensorRegistry.sol: registerDevice(deviceId, pubKey, location), getDevice view, emits DeviceRegistered.
+   - DataIndex.sol: registerData(deviceId, cid, ts, signature), store records, emit DataRegistered, view latestForDevice.
+   - EcoToken.sol: OpenZeppelin ERC20, mint initial supply to deployer.
+   - TimelockVault.sol: createVault(cid, unlockAt) + revealKey (demo-only) + getVault view.
+   - Add NatSpec comments and compile-ready code.
+
+4) Hardhat setup, deploy & tests:
+   - hardhat.config.js configured for local network and testnet using process.env.RPC_URL.
+   - scripts/deploy.js deploys contracts in order and prints addresses (idempotent-friendly).
+   - tests using Mocha/Chai: sensorRegistry.test.js and dataIndex.test.js.
+   - package.json scripts: "node" (hardhat node), "deploy:local", "deploy:testnet", "test".
+
+5) Frontend functionality (Next.js):
+   - useMetaMask hook with connect(), disconnect(), account, signer, chainId, switchChain helper.
+   - WalletButton component showing connect/disconnect and short address.
+   - lighthouseClient.js:
+     - uploadFile(file, apiKey) using `@lighthouse-web3/sdk` (browser-safe usage).
+     - getProof(cid): fetch `https://api.lighthouse.storage/api/lighthouse/get_proof?cid=<cid>` and return JSON.
+   - web3storageClient.js (fallback) using web3.storage SDK.
+   - upload.js:
+     - UI to upload CSV/JSON or trigger simulated ingest.
+     - Convert CSV -> NDJSON (use papaparse or csv-parse).
+     - Upload NDJSON to Lighthouse, then upload metadata JSON.
+     - Show batchCID & metadataCID, and "Register on-chain" button to call DataIndex.registerData using ethers signer.
+     - If LIGHTHOUSE_API_KEY missing, use public `public/data/sample_metadata.json` as demo fallback and show clear message that Repl is in Demo Mode.
+   - sensor/[id].js:
+     - List batch CIDs for deviceId from on-chain events or DataIndex.latestForDevice.
+     - For each batch: fetch metadata from IPFS (handle ipfs://), parse NDJSON, render charts (Chart.js or Recharts).
+     - Provide "Verify Signature" button: get pubKey from SensorRegistry and verify signature using ethers.utils.recoverAddress or verifyMessage.
+   - verify.js:
+     - Input CID or record id, fetch metadata, fetch getProof, display PoDSI/deal proof summary (dealId, miner, status).
+   - Handle network errors gracefully.
+
+6) Simulated uploader (uploader/simulated_uploader.js):
+   - CLI args: `--device <id>` `--city <city>`; default to a city with known OpenAQ data.
+   - Fetch API data from OpenAQ or Open-Meteo, build NDJSON batch, sign batch content using wallet.signMessage (private key from Replit Secret PRIVATE_KEY).
+   - Upload batch to Lighthouse via SDK, upload metadata JSON, then call DataIndex.registerData via ethers and print tx hash & event id.
+   - If LIGHTHOUSE_API_KEY missing, fallback to printing sample metadata and skip upload with a clear message.
+
+7) Filecoin usage & proof:
+   - Primary uploads must use Lighthouse JS SDK. After upload call get_proof and display proof details in UI and logs.
+   - Provide sample code showing where to check PoDSI/deal ID and explain in README why this proves storage on Filecoin.
+   - Optionally include Web3.Storage fallback but make Lighthouse integration primary.
+
+8) Replit Secrets & setup instructions:
+   - Add `.env.example` with placeholders for the required secrets.
+   - README must include steps to set Replit Secrets (names listed above) and then press Run to start the Repl.
+   - If secrets are absent, the app should run in "Demo Mode" using `public/data/sample_metadata.json`.
+
+9) package.json & dependencies:
+   - Add dependencies: ethers, @lighthouse-web3/sdk, web3.storage (optional), papaparse, chart.js, react-chartjs-2, hardhat, @nomiclabs/hardhat-ethers, mocha, chai, @openzeppelin/contracts, concurrently.
+   - Add scripts: dev, build, start, start-all, test, deploy:local, deploy:testnet, uploader.
+
+10) Tests & local automation:
+   - Provide `scripts/setup-local.sh` to automate `npm ci`, `npx hardhat node`, and `node scripts/deploy.js --network localhost`.
+   - Tests should run with `npm test` and include at least the two contract tests above. If Replit cannot run tests due to missing RPC_URL, tests should fall back to local Hardhat node.
+
+11) Final README & summary:
+   - Update README with new files list, Replit run instructions, how to add Replit Secrets, how to deploy locally, how to run the uploader, how to run the frontend, and how to test verification & PoDSI.
+   - Provide a small troubleshooting section for common Replit issues (port 3000, secrets not set).
+
+--- Final notes for Replit AI:
+- Generate code that runs on Node 18+ (Replit default). Don’t assume any global installed tools aside from Node/npm.
+- Use simple, minimal implementations and clear comments — prefer clarity over cleverness.
+- If any external API keys are missing, implement safe demo fallback and show a clear "DEMO MODE" banner in the frontend.
+- Add helpful console logs in uploader and deploy scripts so the user sees addresses/CIDs/txs in Replit console.
+- After creating files, update package.json and create `.replit` and `start.sh` so the Repl Run button starts the entire stack.
+
+Now generate all files and edits described above and give me a short summary of the created files and how to set Replit Secrets and run the Repl. Thank you.
