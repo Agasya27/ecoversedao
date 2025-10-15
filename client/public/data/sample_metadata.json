@@ -1,0 +1,43 @@
+{
+  "deviceId": "demo_sensor_001",
+  "batchCid": "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG",
+  "metadataCid": "QmPZ9gcCEpqKTo6aq61g2nXGUhM4iCL3ewB6LDXZCtioEB",
+  "timestamp": 1704067200000,
+  "recordCount": 24,
+  "dataType": "air_quality",
+  "location": "San Francisco, CA",
+  "signature": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12",
+  "sampleData": [
+    {
+      "timestamp": 1704067200000,
+      "pm25": 12.5,
+      "pm10": 18.3,
+      "temperature": 15.2,
+      "humidity": 65,
+      "location": "San Francisco, CA"
+    },
+    {
+      "timestamp": 1704070800000,
+      "pm25": 14.2,
+      "pm10": 20.1,
+      "temperature": 16.5,
+      "humidity": 62,
+      "location": "San Francisco, CA"
+    },
+    {
+      "timestamp": 1704074400000,
+      "pm25": 11.8,
+      "pm10": 17.9,
+      "temperature": 17.8,
+      "humidity": 58,
+      "location": "San Francisco, CA"
+    }
+  ],
+  "proofInfo": {
+    "dealId": "12345678",
+    "miner": "f01234",
+    "status": "active",
+    "pieceCid": "baga6ea4seaqao7s73y24kcutaosvacpdjgfe5pw76ooefnyqw4ynr3d2y6x2mpq",
+    "verificationStatus": "verified"
+  }
+}
