@@ -1,4 +1,5 @@
-const hre = require("hardhat");
+import hre from "hardhat";
+import fs from "fs";
 
 async function main() {
   console.log("🚀 Starting EcoDAO contract deployment...\n");
@@ -58,7 +59,6 @@ async function main() {
   console.log("=".repeat(60) + "\n");
 
   // Save addresses to a file for easy access
-  const fs = require('fs');
   const addresses = {
     sensorRegistry: sensorRegistry.address,
     dataIndex: dataIndex.address,

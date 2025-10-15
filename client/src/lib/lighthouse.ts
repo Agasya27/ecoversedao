@@ -7,6 +7,10 @@ export interface LighthouseUploadResponse {
   };
 }
 
+type RawUploadResponse =
+  | { Name: string; Hash: string; Size: string }
+  | { data: { Name: string; Hash: string; Size: string } };
+
 export interface LighthouseProofResponse {
   cid: string;
   dealInfo?: Array<{
@@ -45,7 +49,19 @@ export async function uploadToLighthouse(
     throw new Error(`Lighthouse upload failed: ${response.statusText}`);
   }
 
-  return await response.json();
+  const raw: RawUploadResponse = await response.json();
+
+  // Normalize to always return { data: { Name, Hash, Size } }
+  const normalized: LighthouseUploadResponse =
+    'data' in raw
+      ? { data: raw.data }
+      : { data: { Name: raw.Name, Hash: raw.Hash, Size: raw.Size } };
+
+  if (!normalized?.data?.Hash) {
+    throw new Error('Lighthouse response missing Hash');
+  }
+
+  return normalized;
 }
 
 /**

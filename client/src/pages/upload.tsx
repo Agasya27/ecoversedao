@@ -14,7 +14,7 @@ import { DemoBanner } from "@/components/demo-banner";
 import { TransactionStatus } from "@/components/transaction-status";
 import { useMetaMask } from "@/hooks/use-metamask";
 import { uploadToLighthouse, uploadTextToLighthouse, getLighthouseKey, hasLighthouseKey } from "@/lib/lighthouse";
-import { getDataIndexContract } from "@/lib/contracts";
+import { getDataIndexContract, getContractAddresses } from "@/lib/contracts";
 import Papa from "papaparse";
 
 export default function UploadPage() {
@@ -44,11 +44,11 @@ export default function UploadPage() {
       Papa.parse(csvFile, {
         header: true,
         skipEmptyLines: true,
-        complete: (results) => {
+        complete: (results: any) => {
           const ndjson = results.data.map((row: any) => JSON.stringify(row)).join('\n');
           resolve(ndjson);
         },
-        error: (error) => {
+        error: (error: any) => {
           reject(error);
         },
       });
@@ -101,7 +101,10 @@ export default function UploadPage() {
         // Upload NDJSON batch
         const batchFile = new File([ndjsonContent], `${deviceId}_batch.ndjson`, { type: 'application/x-ndjson' });
         const batchResult = await uploadToLighthouse(batchFile, apiKey);
-        const batchCidValue = batchResult.data.Hash;
+        const batchCidValue = batchResult?.data?.Hash;
+        if (!batchCidValue) {
+          throw new Error('Upload succeeded but no CID (Hash) returned by Lighthouse');
+        }
         setBatchCid(batchCidValue);
 
         // Create and upload metadata
@@ -119,7 +122,10 @@ export default function UploadPage() {
           `${deviceId}_metadata.json`,
           apiKey
         );
-        const metaCidValue = metaResult.data.Hash;
+        const metaCidValue = metaResult?.data?.Hash;
+        if (!metaCidValue) {
+          throw new Error('Metadata upload succeeded but no CID (Hash) returned');
+        }
         setMetadataCid(metaCidValue);
 
         toast({
@@ -132,7 +138,7 @@ export default function UploadPage() {
       toast({
         variant: "destructive",
         title: "Upload failed",
-        description: error.message || "Failed to upload files",
+        description: error?.message || "Failed to upload files",
       });
     } finally {
       setUploading(false);
@@ -153,6 +159,16 @@ export default function UploadPage() {
     setTxStatus('pending');
     
     try {
+      const { dataIndex } = getContractAddresses();
+      if (!dataIndex) {
+        setTxStatus('failed');
+        toast({
+          variant: "destructive",
+          title: "Registration failed",
+          description: "DataIndex contract address not configured. Set VITE_DATA_INDEX_CONTRACT in client/.env or run the deploy script and save addresses.",
+        });
+        return;
+      }
       const contract = getDataIndexContract(signer);
       const timestamp = Math.floor(Date.now() / 1000);
       

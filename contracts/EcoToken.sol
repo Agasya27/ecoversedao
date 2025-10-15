@@ -14,7 +14,7 @@ contract EcoToken is ERC20, Ownable {
      * @notice Deploy the EcoToken with initial supply
      * @param initialSupply Initial token supply (in wei units, i.e., with 18 decimals)
      */
-    constructor(uint256 initialSupply) ERC20("EcoToken", "ECO") {
+    constructor(uint256 initialSupply) ERC20("EcoToken", "ECO") Ownable(msg.sender) {
         _mint(msg.sender, initialSupply);
     }
 
